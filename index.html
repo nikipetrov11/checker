@@ -110,6 +110,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:40px 0}
 </section>
 
 <section id="app" style="padding-top:20px">
+  <div class="card" id="warn" hidden style="border-color:#ff4d8d;margin-top:14px">⚠️ Този браузър не позволява запис – данните ще изчезнат при обновяване. Отвори адреса директно в Safari или Chrome (не във вграден браузър на приложение и не в частен режим).</div>
   <div class="top"><h2>Твоите разходи</h2><span style="margin-left:auto"></span><button class="ghost" id="pm">‹</button><b id="mt" style="min-width:120px;text-align:center"></b><button class="ghost" id="nm">›</button><button class="ghost" id="csv">⬇ CSV</button><button class="ghost" id="bk">💾 Бекъп</button><button class="ghost" id="imp">📥 Импорт</button><input id="impf" type="file" accept=".json,application/json" hidden></div>
   <div class="dash">
     <div class="card"><div class="donut" id="donut"><div><span id="tot"></span></div></div></div>
@@ -145,12 +146,16 @@ const $=id=>document.getElementById(id);
 const fmt=n=>n.toFixed(2).replace('.',',')+' €';
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 let data=[];try{data=JSON.parse(localStorage.getItem('razhodi')||'[]')}catch(e){}
-const save=()=>{try{localStorage.setItem('razhodi',JSON.stringify(data))}catch(e){}};
+let storeOK=true;
+try{localStorage.setItem('_t','1');localStorage.removeItem('_t')}catch(e){storeOK=false}
+const save=()=>{try{localStorage.setItem('razhodi',JSON.stringify(data));storeOK=localStorage.getItem('razhodi')!==null}catch(e){storeOK=false}};
 function guess(n){const s=n.toLowerCase();for(const c in CATS)if(CATS[c].k.some(k=>s.includes(k)))return c;return 'Друго'}
 
 function parse(text){
   const items=[];let date=null;
-  const dm=text.match(/(\d{2})[.\/-](\d{2})[.\/-](\d{4})/);if(dm)date=`${dm[3]}-${dm[2]}-${dm[1]}`;
+  const dm=text.match(/(\d{2})[.\/-](\d{2})[.\/-](\d{2,4})/);
+  if(dm){const y=dm[3].length==2?'20'+dm[3]:dm[3],t=new Date(`${y}-${dm[2]}-${dm[1]}`),n=Date.now();
+    if(!isNaN(t)&&t<=n+864e5&&t>=n-730*864e5)date=`${y}-${dm[2]}-${dm[1]}`}
   for(let line of text.split('\n')){
     line=line.trim().replace(/\s+/g,' ');
     if(line.length<4||SKIP.test(line))continue;
@@ -207,6 +212,7 @@ const MN=['Януари','Февруари','Март','Април','Май','Ю
 function shift(n){let [y,m]=ym.split('-').map(Number);m+=n;if(m>12){m=1;y++}if(m<1){m=12;y--}ym=y+'-'+String(m).padStart(2,'0');sel=null;refresh()}
 $('pm').onclick=()=>shift(-1);$('nm').onclick=()=>shift(1);
 function refresh(){
+  $('warn').hidden=storeOK;
   const m=ym,all=data.filter(d=>d.date.startsWith(m));
   const tot=all.reduce((s,r)=>s+r.price,0);
   $('mt').textContent=MN[+m.slice(5)-1]+' '+m.slice(0,4);
@@ -255,6 +261,7 @@ $('impf').onchange=async e=>{
   e.target.value='';
 };
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if(data.length&&!data.some(d=>d.date.startsWith(ym)))ym=data.map(d=>d.date).sort().pop().slice(0,7);
 refresh();
 </script>
 </body>
