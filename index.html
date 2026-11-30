@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07070d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -119,7 +121,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:40px 0}
   <div class="card"><div id="cal"></div></div>
   <div class="card" id="list"></div>
 </section>
-<footer>Данните се пазят само в този браузър. При първо сканиране се изтегля езиков модел (~10 MB).</footer>
+<footer>Данните се пазят само в този браузър.<br><button class="ghost" id="off" style="margin-top:10px">⬇ Подготви за офлайн</button><div id="offs" style="margin-top:8px"></div></footer>
 </div>
 
 <div class="mod" id="review" hidden><div class="sheet">
@@ -262,6 +264,19 @@ $('impf').onchange=async e=>{
 };
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if(data.length&&!data.some(d=>d.date.startsWith(ym)))ym=data.map(d=>d.date).sort().pop().slice(0,7);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+$('off').onclick=async()=>{
+  const o=$('offs');
+  if(!navigator.onLine){o.textContent='Трябва ти интернет за тази стъпка.';return}
+  if(!window.Tesseract){o.textContent='OCR библиотеката не се зареди.';return}
+  try{
+    o.textContent='Изтеглям модела за разпознаване…';
+    const c=document.createElement('canvas');c.width=400;c.height=80;const x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,400,80);x.fillStyle='#000';x.font='32px sans-serif';x.fillText('Мляко 2.49',10,52);
+    await Tesseract.recognize(c,'bul+eng',{logger:m=>{if(m.status)o.textContent=m.status+' '+Math.round((m.progress||0)*100)+'%'}});
+    o.textContent='Готово ✓ Вече работи и без интернет.';
+  }catch(e){o.textContent='Неуспешно: '+e.message}
+};
 refresh();
 </script>
 </body>
